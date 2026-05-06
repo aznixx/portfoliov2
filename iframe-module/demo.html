@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iframe Module — Minimal Demo</title>
+  <style>
+    /* -----------------------------------------------------------------------
+       REQUIRED layout: #css sits behind #webgl.
+       The WebGL renderer punches a transparent hole where the iframe lives,
+       so the CSS3D layer shows through.
+    ----------------------------------------------------------------------- */
+    body { margin: 0; background: #000; overflow: hidden; }
+
+    #css {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: auto; /* iframe must receive pointer events */
+      z-index: -1;          /* sits BEHIND the WebGL canvas */
+    }
+
+    #webgl {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none; /* let clicks pass through to the CSS layer */
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CSS3DRenderer mounts here -->
+  <div id="css"></div>
+
+  <!-- WebGLRenderer mounts here -->
+  <div id="webgl"></div>
+
+  <!--
+    Replace the src below with your own bundled entry point.
+    This demo assumes Vite / esbuild is transpiling the TypeScript files.
+  -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { createRenderers } from './createRenderers.ts';
+    import MonitorScreen     from './MonitorScreen.ts';
+
+    // ── Scenes ──────────────────────────────────────────────────────────────
+    const scene    = new THREE.Scene();
+    const cssScene = new THREE.Scene();
+
+    // ── Camera ───────────────────────────────────────────────────────────────
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100_000
+    );
+    camera.position.set(0, 950, 3000); // pull back so the monitor is visible
+
+    // ── Renderers ────────────────────────────────────────────────────────────
+    const { render } = createRenderers(
+      document.querySelector('#webgl'),
+      document.querySelector('#css'),
+      camera,
+      scene,
+      cssScene
+    );
+
+    // ── Monitor screen ───────────────────────────────────────────────────────
+    const monitor = new MonitorScreen({
+      scene,
+      cssScene,
+      camera,
+      // Position & tilt to taste:
+      position: new THREE.Vector3(0, 950, 255),
+      rotation: new THREE.Euler(-3 * THREE.MathUtils.DEG2RAD, 0, 0),
+      iframeSrc: 'https://adamos-lovat.vercel.app',
+      // Wire camera zoom in/out here:
+      onEnterMonitor: () => console.log('camera → zoom in'),
+      onLeaveMonitor: () => console.log('camera → zoom out'),
+    });
+
+    // ── Animation loop ───────────────────────────────────────────────────────
+    function animate() {
+      requestAnimationFrame(animate);
+      monitor.update();
+      render();
+    }
+    animate();
+  </script>
+
+</body>
+</html>
